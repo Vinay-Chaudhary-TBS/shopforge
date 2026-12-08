@@ -66,12 +66,13 @@ ShopForge is a cloud-native e-commerce platform built with microservices archite
 - **Database**: PostgreSQL (users, roles, addresses tables)
 
 ### 3. Product Service (`product-service`)
-- **Tech**: Spring Boot 3.x, Spring Data JPA, Elasticsearch, PostgreSQL
+- **Tech**: Spring Boot 3.x, Spring Data JPA, PostgreSQL (JSONB), Redis (cache, phase 2)
 - **Domain**: Product catalog, categories, attributes, variants, reviews
 - **API**: REST + gRPC
 - **Events Published**: `ProductCreated`, `ProductUpdated`, `ProductDeleted`, `StockChanged`
 - **Events Consumed**: `OrderCreated` (for reservation)
-- **Database**: PostgreSQL (products, categories), Elasticsearch (search index)
+- **Database**: PostgreSQL (products, categories, variants, images); product attributes stored as JSONB
+- **Search**: Served by `search-service` (Elasticsearch read model), not by this service. See [Product Service Data Strategy](#product-service-data-strategy).
 
 ### 4. Order Service (`order-service`)
 - **Tech**: Spring Boot 3.x, Spring Data JPA, PostgreSQL, State Machine
@@ -162,10 +163,11 @@ ShopForge is a cloud-native e-commerce platform built with microservices archite
 | Service | Primary DB | Read Replicas | Purpose |
 |---------|-----------|---------------|---------|
 | User | PostgreSQL | Yes | ACID transactions |
-| Product | PostgreSQL + Elasticsearch | Yes | Catalog + Search |
+| Product | PostgreSQL (+ Redis cache) | Yes | Catalog (source of truth) |
 | Order | PostgreSQL | Yes | ACID + Event Store |
 | Payment | PostgreSQL | Yes | PCI compliance |
 | Inventory | PostgreSQL + Redis | Yes | Stock + Cache |
+| Search | Elasticsearch | n/a | Product search read model (built from Kafka events) |
 | Shipping | PostgreSQL | Yes | Shipment tracking |
 
 ### Caching Strategy
@@ -234,6 +236,39 @@ Namespace: shopforge
 ├── elasticsearch (ECK Operator)
 └── services (10+ Deployments with HPA)
 ```
+
+## Product Service Data Strategy
+
+### Decision
+Start `product-service` with **PostgreSQL only**. Add other technologies when a concrete need appears, not before.
+
+### Why PostgreSQL
+- Products, categories, variants, prices and reviews are relational and need transactions (for example, creating a product together with its variants).
+- Products differ in attributes (a shirt has size and color, a laptop has RAM and CPU). A `JSONB` column with a GIN index stores these without a separate document database.
+- Built-in full-text search (`tsvector`) and `pg_trgm` cover basic lookup and typo tolerance for early development.
+- The stack already uses PostgreSQL, Flyway and Spring Data JPA (see `auth-service`).
+
+### Options considered
+
+| Option | Use it when | Trade-off |
+|--------|-------------|-----------|
+| PostgreSQL + JSONB (chosen) | Most catalogs | Less powerful search than a dedicated engine |
+| MongoDB | Deeply nested, highly varied documents with few relations | Weaker cross-document transactions; a second database to operate |
+| Elasticsearch / OpenSearch | Facets, autocomplete, relevance ranking, large catalogs | Heavy to run; a search index, not a source of truth |
+| Redis | Caching hot product reads | Cache invalidation to manage |
+| MinIO / S3 | Product images and files | Store only URLs in PostgreSQL |
+
+### Phased rollout
+1. **Phase 1 - Core catalog**: `product-service` with PostgreSQL and Kafka. Tables: `products`, `categories`, `product_variants`, `product_images`; attributes in JSONB. Publishes `ProductCreated`, `ProductUpdated`, `ProductDeleted`. Basic search via PostgreSQL full-text.
+2. **Phase 2 - Caching**: Redis cache-aside for product detail and category reads, with eviction on product events.
+3. **Phase 3 - Search**: `search-service` consumes product events from Kafka and builds an Elasticsearch index (CQRS read model). `product-service` stays on PostgreSQL.
+4. **Images**: MinIO in Docker Compose (S3-compatible, so code works unchanged against S3 later).
+
+### Why Elasticsearch is not inside product-service
+`search-service` already consumes `ProductCreated`, `ProductUpdated` and `ProductDeleted` to build the search index. Running Elasticsearch in both services would duplicate work. Keeping `product-service` as the source of truth and `search-service` as the read model also lets local development postpone running Elasticsearch, which needs considerable memory.
+
+### When to revisit
+Bring Elasticsearch in earlier if the catalog grows to millions of products or if search quality becomes the main feature.
 
 ## Data Consistency Patterns
 
