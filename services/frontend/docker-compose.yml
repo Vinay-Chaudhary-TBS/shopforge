@@ -1,0 +1,22 @@
+# Unified frontend – included by root docker-compose.yml
+# Paths relative to this file (services/frontend/).
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_AUTH_API_URL: ""
+        VITE_PRODUCT_API_URL: ""
+    container_name: shopforge-frontend
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+    networks:
+      - shopforge-net
+    restart: unless-stopped
