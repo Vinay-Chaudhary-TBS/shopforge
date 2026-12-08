@@ -1,7 +1,7 @@
 # ShopForge – central compose
 # Usage (from this directory):
 #   docker compose up -d --build
-#   docker compose logs -f auth-service product-service frontend
+#   docker compose logs -f auth-service
 #   docker compose down -v
 #
 # UI            http://localhost:5173

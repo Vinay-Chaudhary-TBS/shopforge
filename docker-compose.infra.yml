@@ -11,12 +11,35 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./infra/postgres/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U shopforge -d auth_db"]
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - shopforge-net
+
+  # One-shot: runs every *.sql in infra/postgres/databases.d to create per-service databases.
+  # Connects to auth_db (always exists); the scripts create the other databases if missing.
+  db-init:
+    image: postgres:16-alpine
+    container_name: shopforge-db-init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: shopforge
+    volumes:
+      - ./infra/postgres/databases.d:/databases.d:ro
+    command:
+      - sh
+      - -c
+      - |
+        for f in /databases.d/*.sql; do
+          echo "Running $$f"
+          psql -h postgres -U shopforge -d auth_db -v ON_ERROR_STOP=1 -f "$$f" || exit 1
+        done
+    restart: "no"
     networks:
       - shopforge-net
 
@@ -70,8 +93,8 @@ services:
     image: mailhog/mailhog:v1.0.1
     container_name: shopforge-mailhog
     ports:
-      - "1025:1025"   # SMTP
-      - "8025:8025"   # Web UI
+      - "1025:1025"
+      - "8025:8025"
     networks:
       - shopforge-net
 

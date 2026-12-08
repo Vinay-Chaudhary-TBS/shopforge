@@ -29,7 +29,7 @@ CREATE TABLE products (
     brand           VARCHAR(120),
     base_price      NUMERIC(12, 2) NOT NULL CHECK (base_price >= 0),
     compare_at_price NUMERIC(12, 2) CHECK (compare_at_price IS NULL OR compare_at_price >= 0),
-    currency        CHAR(3) NOT NULL DEFAULT 'USD',
+    currency        VARCHAR(3) NOT NULL DEFAULT 'USD',
     status          VARCHAR(30) NOT NULL DEFAULT 'DRAFT',
     stock_quantity  INT NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
     track_inventory BOOLEAN NOT NULL DEFAULT TRUE,
