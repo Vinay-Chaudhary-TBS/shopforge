@@ -21,13 +21,18 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     Page<Product> findByCategoryId(UUID categoryId, Pageable pageable);
     Page<Product> findByCategoryIdAndStatus(UUID categoryId, ProductStatus status, Pageable pageable);
 
+    /**
+     * NOTE: {@code q} and {@code brand} must never be null. PostgreSQL's JDBC driver binds a
+     * null String as bytea, which breaks lower(?) ("function lower(bytea) does not exist").
+     * Callers pass "" for "no filter"; status/categoryId are typed (enum/UUID) so null is fine.
+     */
     @Query("""
         SELECT p FROM Product p
         WHERE (:status IS NULL OR p.status = :status)
           AND (:categoryId IS NULL OR p.categoryId = :categoryId)
-          AND (:brand IS NULL OR LOWER(p.brand) = LOWER(:brand))
+          AND (:brand = '' OR LOWER(p.brand) = LOWER(:brand))
           AND (
-               :q IS NULL OR :q = ''
+               :q = ''
                OR LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%'))
                OR LOWER(p.sku) LIKE LOWER(CONCAT('%', :q, '%'))
                OR LOWER(COALESCE(p.description, '')) LIKE LOWER(CONCAT('%', :q, '%'))

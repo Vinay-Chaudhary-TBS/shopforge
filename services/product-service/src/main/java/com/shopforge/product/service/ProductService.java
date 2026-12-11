@@ -31,7 +31,9 @@ public class ProductService {
     @Transactional(readOnly = true)
     public PageResponse<ProductResponse> search(String q, ProductStatus status, UUID categoryId,
                                                 String brand, Pageable pageable) {
-        Page<Product> page = productRepository.search(q, status, categoryId, brand, pageable);
+        String safeQ = q == null ? "" : q.trim();
+        String safeBrand = brand == null ? "" : brand.trim();
+        Page<Product> page = productRepository.search(safeQ, status, categoryId, safeBrand, pageable);
         return PageResponse.from(page.map(this::toResponse));
     }
 
