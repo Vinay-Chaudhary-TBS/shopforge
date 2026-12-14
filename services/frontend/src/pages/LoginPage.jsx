@@ -1,84 +1,100 @@
-// LoginPage.jsx
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import Alert from '../components/Alert';
-import './LoginPage.css';
+import { useState } from 'react'
+import { Link, useNavigate, Navigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import Alert from '../components/Alert'
+import './auth.css' // Assuming you put the shared auth CSS here
 
-function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const navigate = useNavigate();
+export default function LoginPage() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const navigate = useNavigate()
+  const { login, isAuthenticated } = useAuth() // Assuming you have this
+
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />
+  }
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
+    e.preventDefault()
+    setError('')
+    setSubmitting(true)
 
-    // Keep your existing login API logic here
-    // Example:
-    // try {
-    //   setSubmitting(true);
-    //   await login(email, password);
-    //   navigate('/');
-    // } catch (err) {
-    //   setError(err.message || 'Invalid credentials');
-    // } finally {
-    //   setSubmitting(false);
-    // }
-  };
+    try {
+      await login(email, password)
+      navigate('/')
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Invalid credentials')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
-    <div className="auth-shell">
-      {/* Left branding panel (Ajio-style split layout) */}
-      <div className="auth-brand-panel">
-        <div className="auth-brand-content">
-          <Link to="/" className="auth-brand-logo">
-            <span className="brand-mark">S</span>
-            <span className="brand-word">ShopForge</span>
+    <div className="auth-layout">
+      {/* LEFT: Brand Panel */}
+      <section className="auth-aside">
+        <div className="auth-brand">
+          <Link to="/" className="brand-logo">
+            <span className="brand-icon">📦</span> ShopForge
           </Link>
-          <h2 className="auth-brand-headline">
-            Style that<br />
+        </div>
+
+        <div className="auth-aside-content">
+          <h2>
+            Style that <br />
             <em>speaks for you.</em>
           </h2>
-          <p className="auth-brand-sub">
-            Thousands of curated fashion picks, delivered to your door.
+          <p>
+            Thousands of curated fashion picks, delivered to your door. Sign in to pick up right where you left off.
           </p>
-          <div className="auth-brand-stats">
-            <div>
+
+          <div className="hero-stats">
+            <div className="stat">
               <strong>10K+</strong>
               <span>Products</span>
             </div>
-            <div>
+            <div className="stat">
               <strong>500+</strong>
               <span>Brands</span>
             </div>
-            <div>
+            <div className="stat">
               <strong>4.8★</strong>
               <span>Rating</span>
             </div>
           </div>
         </div>
-        <div className="auth-brand-glow" aria-hidden="true" />
-      </div>
 
-      {/* Right form panel */}
-      <div className="auth-form-panel">
-        <div className="auth-card-modern">
-          <div className="auth-header">
-            <span className="auth-eyebrow">Account</span>
-            <h1>Welcome back</h1>
-            <p className="muted">Sign in to continue shopping</p>
+        <div className="auth-aside-footer">
+          <div className="stack">
+            <div className="avatar" />
+            <div className="avatar" />
+            <div className="avatar" />
           </div>
+          <p>Trusted by 10,000+ shoppers</p>
+        </div>
 
-          {error && (
-            <Alert type="error" message={error} onClose={() => setError('')} />
-          )}
+        <div className="auth-art" aria-hidden="true" />
+      </section>
 
-          <form onSubmit={handleSubmit} className="form-modern">
-            <label className="field-modern">
-              <span>Email address</span>
+      {/* RIGHT: Form Panel */}
+      <main className="auth-main">
+        <div className="auth-form-wrap">
+          <header className="auth-header">
+            <span className="eyebrow">Account</span>
+            <h1>Welcome back</h1>
+            <p className="muted">
+              Don't have an account? <Link to="/register" className="text-link">Sign up</Link>
+            </p>
+          </header>
+
+          {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+
+          <form onSubmit={handleSubmit} className="auth-form">
+            <label className="field">
+              <span className="field-label">Email address</span>
               <div className="input-wrap">
                 <svg className="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z" />
@@ -95,11 +111,11 @@ function LoginPage() {
               </div>
             </label>
 
-            <label className="field-modern">
+            <label className="field">
               <div className="field-label-row">
-                <span>Password</span>
-                <Link to="/forgot-password" className="forgot-link">
-                  Forgot?
+                <span className="field-label">Password</span>
+                <Link to="/forgot-password" className="text-link text-sm">
+                  Forgot password?
                 </Link>
               </div>
               <div className="input-wrap">
@@ -111,38 +127,23 @@ function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder="••••••••"
                   required
                   autoComplete="current-password"
                 />
                 <button
                   type="button"
-                  className="password-toggle"
+                  className="reveal-btn"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   tabIndex={-1}
                 >
-                  {showPassword ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <path d="M3 3l18 18" />
-                      <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-                      <path d="M9.4 5.1A9.7 9.7 0 0 1 12 4.8c5 0 9 4.2 9 7.2 0 1.2-.6 2.4-1.6 3.5M6.2 6.2C4.2 7.7 3 9.7 3 12c0 3 4 7.2 9 7.2 1.4 0 2.7-.3 3.8-.9" />
-                    </svg>
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <path d="M2 12s3.6-7.2 10-7.2S22 12 22 12s-3.6 7.2-10 7.2S2 12 2 12Z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
+                  {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
             </label>
 
-            <button
-              type="submit"
-              className="btn-modern btn-modern-primary"
-              disabled={submitting}
-            >
+            <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
               {submitting ? (
                 <>
                   <span className="btn-spinner" /> Signing in…
@@ -163,7 +164,7 @@ function LoginPage() {
           </div>
 
           <div className="social-row">
-            <button type="button" className="social-btn" aria-label="Continue with Google">
+            <button type="button" className="social-btn">
               <svg width="18" height="18" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.4-4.7 3.4-8Z" />
                 <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23Z" />
@@ -172,7 +173,7 @@ function LoginPage() {
               </svg>
               Google
             </button>
-            <button type="button" className="social-btn" aria-label="Continue with Apple">
+            <button type="button" className="social-btn">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M16.4 12.9c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.9-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3.1 2.4 1.2-.1 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.7-3.8ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.9-1 2.9 1.1.1 2.2-.6 2.8-1.4Z" />
               </svg>
@@ -180,17 +181,11 @@ function LoginPage() {
             </button>
           </div>
 
-          <p className="auth-footer-modern">
-            New to ShopForge? <Link to="/register">Create an account</Link>
+          <p className="auth-legal">
+            By signing in you agree to our <a href="#">Terms</a> &amp; <a href="#">Privacy Policy</a>.
           </p>
         </div>
-
-        <p className="auth-legal">
-          By signing in you agree to our <a href="#">Terms</a> &amp; <a href="#">Privacy Policy</a>.
-        </p>
-      </div>
+      </main>
     </div>
-  );
+  )
 }
-
-export default LoginPage;

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 export default function Navbar() {
@@ -10,40 +10,59 @@ export default function Navbar() {
     navigate('/login')
   }
 
+  const displayName = user?.firstName || user?.email || 'Account'
+  const initials = (
+    user?.firstName?.[0] ||
+    user?.email?.[0] ||
+    '?'
+  ).toUpperCase()
+
+  const navClass = ({ isActive }) =>
+    isActive ? 'nav-link is-active' : 'nav-link'
+
   return (
     <header className="navbar">
       <div className="navbar-inner">
         <Link to="/" className="brand">
-          <span className="brand-icon">⚡</span>
-          ShopForge
+          <span className="brand-icon" aria-hidden="true">⚡</span>
+          <span>ShopForge</span>
         </Link>
 
-        <nav className="nav-links">
+        <nav className="nav-links" aria-label="Primary">
+          <NavLink to="/catalog" className={navClass}>
+            Catalog
+          </NavLink>
+          <NavLink to="/categories" className={navClass}>
+            Categories
+          </NavLink>
+
           {isAuthenticated ? (
             <>
-              <Link to="/profile" className="nav-link">
+              <NavLink to="/profile" className={navClass}>
                 Profile
-              </Link>
-              <Link to="/change-password" className="nav-link">
+              </NavLink>
+              <NavLink to="/change-password" className={navClass}>
                 Security
-              </Link>
-              <div className="nav-user">
-                <span className="nav-avatar">
-                  {(user?.firstName?.[0] || user?.email?.[0] || '?').toUpperCase()}
+              </NavLink>
+              <div className="nav-user" title={displayName}>
+                <span className="nav-avatar" aria-hidden="true">
+                  {initials}
                 </span>
-                <span className="nav-name">
-                  {user?.firstName || user?.email}
-                </span>
+                <span className="nav-name">{displayName}</span>
               </div>
-              <button type="button" className="btn btn-ghost" onClick={handleLogout}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={handleLogout}
+              >
                 Logout
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="nav-link">
-                Login
-              </Link>
+              <NavLink to="/login" className={navClass}>
+                Sign in
+              </NavLink>
               <Link to="/register" className="btn btn-primary btn-sm">
                 Sign up
               </Link>

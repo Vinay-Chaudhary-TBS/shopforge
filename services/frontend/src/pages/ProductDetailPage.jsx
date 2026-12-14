@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { productService } from '../services/productService'
 import Alert from '../components/Alert'
+import './product-detail.css'
 
 function formatPrice(amount, currency = 'USD') {
   if (amount == null) return '—'
@@ -15,7 +16,7 @@ function formatPrice(amount, currency = 'USD') {
 function Stars({ value }) {
   const full = Math.round(value)
   return (
-    <span className="stars">
+    <span className="stars" aria-label={`${value} out of 5`}>
       {'★'.repeat(full)}
       {'☆'.repeat(5 - full)}
     </span>
@@ -95,7 +96,7 @@ export default function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className="app-loading compact">
+      <div className="pd-loading">
         <div className="spinner" />
         <span>Loading product…</span>
       </div>
@@ -104,17 +105,15 @@ export default function ProductDetailPage() {
 
   if (!product) {
     return (
-      <div className="page">
+      <div className="pd-container">
         <Alert type="error" message={error || 'Not found'} />
-        <Link to="/catalog" className="btn btn-secondary">
-          ← Back to catalog
-        </Link>
+        <Link to="/catalog" className="btn btn-ghost">← Back to catalog</Link>
       </div>
     )
   }
 
   const qty = product.stockQuantity ?? 0
-  const stockClass = qty <= 0 ? 'stock-out' : qty < 10 ? 'stock-low' : 'stock-in'
+  const stockTone = qty <= 0 ? 'out' : qty < 10 ? 'low' : 'in'
   const stockLabel = qty <= 0 ? 'Out of stock' : qty < 10 ? `Only ${qty} left` : 'In stock'
   const discount =
     product.compareAtPrice != null && product.compareAtPrice > product.basePrice
@@ -122,89 +121,90 @@ export default function ProductDetailPage() {
       : 0
 
   return (
-    <div className="page">
-      <div className="breadcrumb">
+    <div className="pd-container">
+      {/* Breadcrumb */}
+      <nav className="pd-breadcrumb">
         <Link to="/catalog">Catalog</Link>
-        <span>/</span>
-        <span>{product.name}</span>
-      </div>
+        <span className="sep">/</span>
+        <span className="current">{product.name}</span>
+      </nav>
 
       <Alert type="error" message={error} onClose={() => setError('')} />
       <Alert type="success" message={message} onClose={() => setMessage('')} />
 
-      <div className="detail-layout">
-        <div className="detail-media card">
-          {product.imageUrl ? (
-            <img src={product.imageUrl} alt={product.name} />
-          ) : (
-            <div className="product-placeholder large">📦</div>
-          )}
-        </div>
+      <div className="pd-layout">
+        {/* LEFT COLUMN: Sticky Media & Primary Actions */}
+        <aside className="pd-sidebar">
+          <div className="pd-media-card">
+            {product.imageUrl ? (
+              <img src={product.imageUrl} alt={product.name} />
+            ) : (
+              <div className="pd-media-ph">📦</div>
+            )}
+            {discount > 0 && <span className="pd-discount-flag">−{discount}%</span>}
+          </div>
+          
+          <div className="pd-actions-grid">
+            <Link to={`/products/${id}/edit`} className="btn btn-primary">✎ Edit product</Link>
+            <button type="button" className="btn btn-ghost danger-hover" onClick={handleDelete} disabled={busy}>
+              🗑 Delete
+            </button>
+          </div>
+        </aside>
 
-        <div className="detail-info">
-          <div className="page-header tight">
-            <div>
-              <span className={`badge status-${(product.status || '').toLowerCase()}`}>
+        {/* RIGHT COLUMN: Info & Details */}
+        <main className="pd-main">
+          <header className="pd-header">
+            <div className="pd-badges">
+              <span className={`status-pill status-${(product.status || '').toLowerCase()}`}>
                 {product.status}
               </span>
-              <h1>{product.name}</h1>
-              <p className="muted">
-                SKU <code>{product.sku}</code>
-                {product.brand ? ` · ${product.brand}` : ''}
-              </p>
+              {product.brand && <span className="pd-brand">{product.brand}</span>}
+            </div>
+            
+            <h1 className="pd-title">{product.name}</h1>
+            
+            <div className="pd-meta">
+              <span className="pd-sku">SKU: <code>{product.sku}</code></span>
               {averageRating != null && (
-                <p className="rating" style={{ margin: '0.5rem 0 0' }}>
+                <div className="pd-rating">
                   <Stars value={averageRating} />
-                  <span>
-                    {averageRating.toFixed(1)} · {reviews.length} review
-                    {reviews.length === 1 ? '' : 's'}
-                  </span>
-                </p>
+                  <span>{averageRating.toFixed(1)}</span>
+                  <span className="muted">({reviews.length} reviews)</span>
+                </div>
               )}
             </div>
-            <div className="actions">
-              <Link to={`/products/${id}/edit`} className="btn btn-secondary">
-                ✏️ Edit
-              </Link>
-              <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={busy}>
-                🗑 Delete
-              </button>
-            </div>
-          </div>
+          </header>
 
-          <div className="price-row">
-            <span className="price">{formatPrice(product.basePrice, product.currency)}</span>
+          <div className="pd-price-block">
+            <span className="pd-price">{formatPrice(product.basePrice, product.currency)}</span>
             {product.compareAtPrice != null && (
-              <span className="compare-price">
-                {formatPrice(product.compareAtPrice, product.currency)}
-              </span>
+              <span className="pd-compare">{formatPrice(product.compareAtPrice, product.currency)}</span>
             )}
-            {discount > 0 && <span className="save-badge">Save {discount}%</span>}
+            <span className={`pd-stock tone-${stockTone}`}>{stockLabel}</span>
           </div>
 
-          <p className="stock-line">
-            <span className={`stock-pill ${stockClass}`}>{stockLabel}</span>
-            {product.trackInventory ? '' : ' · inventory not tracked'}
-          </p>
-
-          {product.shortDescription && <p>{product.shortDescription}</p>}
-          {product.description && <p className="muted">{product.description}</p>}
+          {(product.shortDescription || product.description) && (
+            <div className="pd-description">
+              {product.shortDescription && <p className="lead">{product.shortDescription}</p>}
+              {product.description && <p className="muted">{product.description}</p>}
+            </div>
+          )}
 
           {product.tags?.length > 0 && (
-            <div className="tag-list">
+            <div className="pd-tags">
               {product.tags.map((t) => (
-                <span key={t} className="tag">
-                  {t}
-                </span>
+                <span key={t} className="tag">{t}</span>
               ))}
             </div>
           )}
 
+          {/* Variants */}
           {product.variants?.length > 0 && (
-            <section className="section">
+            <section className="pd-section">
               <h2>Variants</h2>
-              <div className="table-wrap">
-                <table className="data-table">
+              <div className="pd-table-wrap">
+                <table className="pd-table">
                   <thead>
                     <tr>
                       <th>SKU</th>
@@ -217,15 +217,11 @@ export default function ProductDetailPage() {
                   <tbody>
                     {product.variants.map((v) => (
                       <tr key={v.id}>
-                        <td>
-                          <code>{v.sku}</code>
-                        </td>
-                        <td>{v.name}</td>
-                        <td>
+                        <td><code className="pd-code">{v.sku}</code></td>
+                        <td className="font-medium">{v.name}</td>
+                        <td className="muted">
                           {v.optionValues
-                            ? Object.entries(v.optionValues)
-                                .map(([k, val]) => `${k}: ${val}`)
-                                .join(', ')
+                            ? Object.entries(v.optionValues).map(([k, val]) => `${k}: ${val}`).join(', ')
                             : '—'}
                         </td>
                         <td>{formatPrice(v.price, product.currency)}</td>
@@ -238,53 +234,64 @@ export default function ProductDetailPage() {
             </section>
           )}
 
-          <section className="section card stock-panel">
-            <h2>📊 Adjust stock</h2>
-            <form className="form inline-form" onSubmit={handleAdjustStock}>
-              <label className="field">
-                <span>Delta (+/−)</span>
+          {/* Stock Adjustment */}
+          <section className="pd-section pd-stock-panel">
+            <div className="pd-panel-header">
+              <h2>Adjust inventory</h2>
+              <span className="muted">Current: {qty}</span>
+            </div>
+            <form className="pd-inline-form" onSubmit={handleAdjustStock}>
+              <label className="pd-field">
+                <span>Change (+/−)</span>
                 <input
                   type="number"
                   value={stockDelta}
                   onChange={(e) => setStockDelta(e.target.value)}
                   required
+                  className="pd-input"
                 />
               </label>
-              <label className="field grow">
+              <label className="pd-field grow">
                 <span>Reason</span>
                 <input
                   type="text"
                   value={stockReason}
                   onChange={(e) => setStockReason(e.target.value)}
-                  placeholder="Optional note"
+                  placeholder="e.g. New shipment, damage…"
+                  className="pd-input"
                 />
               </label>
               <button type="submit" className="btn btn-primary" disabled={busy || !stockDelta}>
-                Apply
+                {busy ? 'Applying…' : 'Apply'}
               </button>
             </form>
           </section>
 
-          <section className="section">
-            <h2>Reviews ({reviews.length})</h2>
+          {/* Reviews */}
+          <section className="pd-section">
+            <h2>Reviews <span className="pd-count">({reviews.length})</span></h2>
             {reviews.length === 0 ? (
-              <p className="muted">No reviews yet.</p>
+              <div className="pd-empty-reviews">
+                <p>No reviews yet.</p>
+              </div>
             ) : (
-              <ul className="review-list">
+              <ul className="pd-reviews-list">
                 {reviews.map((r) => (
-                  <li key={r.id} className="card review-item">
-                    <div className="review-head">
+                  <li key={r.id} className="pd-review-card">
+                    <div className="pd-review-top">
                       <Stars value={r.rating || 0} />
-                      <span className="badge">{r.status}</span>
+                      <span className={`status-pill status-${(r.status || 'active').toLowerCase()}`}>
+                        {r.status}
+                      </span>
                     </div>
-                    {r.title && <h4>{r.title}</h4>}
-                    {r.body && <p className="muted">{r.body}</p>}
+                    {r.title && <h4 className="pd-review-title">{r.title}</h4>}
+                    {r.body && <p className="pd-review-body">{r.body}</p>}
                   </li>
                 ))}
               </ul>
             )}
           </section>
-        </div>
+        </main>
       </div>
     </div>
   )
