@@ -1,0 +1,380 @@
+/* ============================================================
+   Home — modern hero, bento features, CTA band
+   ============================================================ */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 6rem;
+  padding-top: 1rem;
+}
+
+/* ---------- Announcement pill ---------- */
+.announce-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem 0.35rem 0.6rem;
+  text-decoration: none;
+  width: fit-content;
+  margin-bottom: 1.5rem;
+  transition: border-color var(--transition), color var(--transition);
+}
+
+.announce-pill:hover {
+  border-color: var(--text-faint);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.15);
+}
+
+.pill-arrow {
+  color: var(--text-faint);
+  margin-left: 0.15rem;
+  transition: transform var(--transition);
+}
+
+.announce-pill:hover .pill-arrow {
+  transform: translateX(2px);
+  color: var(--text-muted);
+}
+
+/* ---------- Hero title ---------- */
+.hero-modern {
+  padding-top: 2rem;
+}
+
+.hero-title {
+  font-size: clamp(2.25rem, 5.5vw, 3.5rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.04em !important;
+  margin-bottom: 1.25rem !important;
+}
+
+.hero-title-muted {
+  color: var(--text-faint);
+}
+
+.hero-modern .hero-sub {
+  font-size: 1.05rem;
+  max-width: 44ch;
+  margin-bottom: 2rem;
+}
+
+/* ---------- Buttons with trailing arrow ---------- */
+.btn-lg {
+  padding: 0.75rem 1.15rem;
+  font-size: 0.9rem;
+}
+
+.btn-arrow {
+  display: inline-block;
+  transition: transform var(--transition);
+}
+
+.btn:hover .btn-arrow {
+  transform: translateX(2px);
+}
+
+/* ---------- Hero stats (monospace values) ---------- */
+.hero-stats-modern {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.5rem;
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+.hero-stats-modern .stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.hero-stats-modern dd {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  margin: 0;
+}
+
+.hero-stats-modern dt {
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Hero card (service map) ---------- */
+.hero-card-modern {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.hero-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hero-card-head h3 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  margin: 0;
+}
+
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--success);
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  animation: pulse 2s var(--ease) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0); }
+}
+
+.endpoint-list-modern {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.endpoint-list-modern li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.endpoint-list-modern li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.endpoint-list-modern li:first-child {
+  padding-top: 0;
+}
+
+.endpoint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.endpoint-head strong {
+  font-size: 0.9rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.endpoint-head code {
+  font-size: 0.72rem;
+  padding: 0.15em 0.4em;
+}
+
+.endpoint-list-modern .muted {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.hero-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-soft);
+  font-size: 0.8rem;
+}
+
+.hero-card-foot code {
+  font-size: 0.72rem;
+}
+
+/* ---------- Features section ---------- */
+.features-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.section-head {
+  max-width: 560px;
+}
+
+.section-head .eyebrow {
+  margin-bottom: 0.75rem;
+}
+
+.section-head h2 {
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.features-grid-modern {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.feature-card-modern {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color var(--transition), background var(--transition);
+  margin: 0;
+}
+
+.feature-card-modern:hover {
+  border-color: var(--text-faint);
+  background: var(--bg-hover);
+}
+
+.feature-card-modern .feature-icon {
+  font-size: 1.35rem;
+  margin-bottom: 0.5rem;
+  display: inline-block;
+  width: fit-content;
+}
+
+.feature-card-modern h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.feature-card-modern p {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ---------- CTA band ---------- */
+.cta-banner-modern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2rem;
+  padding: 2.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-banner-modern::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(600px 200px at 100% 0%, var(--primary-dim), transparent 70%);
+  pointer-events: none;
+}
+
+.cta-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.cta-banner-modern h2 {
+  font-size: clamp(1.35rem, 2.6vw, 1.6rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.4rem;
+}
+
+.cta-banner-modern p {
+  color: var(--text-muted);
+  font-size: 0.925rem;
+  max-width: 44ch;
+}
+
+.cta-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+  .home {
+    gap: 4rem;
+  }
+
+  .hero-stats-modern {
+    gap: 1.75rem;
+  }
+
+  .cta-banner-modern {
+    padding: 1.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-stats-modern dd {
+    font-size: 1rem;
+  }
+}
+.btn-primary {
+  background-color: #fff !important; 
+  color: #000 !important; 
+  border: 1px solid #fff;
+}

@@ -19,6 +19,17 @@ function formatPrice(amount, currency = 'USD') {
   }
 }
 
+function stockInfo(quantity) {
+  if (quantity <= 0) return { className: 'stock-out', label: 'Out of stock' }
+  if (quantity < 10) return { className: 'stock-low', label: 'Low stock' }
+  return { className: 'stock-in', label: 'In stock' }
+}
+
+function Stars({ value }) {
+  const full = Math.round(value)
+  return <span className="stars">{'★'.repeat(full)}{'☆'.repeat(5 - full)}</span>
+}
+
 export default function CatalogPage() {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
@@ -29,6 +40,7 @@ export default function CatalogPage() {
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [wishlist, setWishlist] = useState(() => new Set())
 
   useEffect(() => {
     categoryService
@@ -73,6 +85,17 @@ export default function CatalogPage() {
     load()
   }
 
+  const toggleWishlist = (id, e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setWishlist((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   return (
     <div className="page">
       <div className="page-header">
@@ -81,13 +104,14 @@ export default function CatalogPage() {
           <p className="muted">Browse, search and manage catalog items</p>
         </div>
         <Link to="/products/new" className="btn btn-primary">
-          Create product
+          ＋ Create product
         </Link>
       </div>
 
       <Alert type="error" message={error} onClose={() => setError('')} />
 
       <form className="filters" onSubmit={onSearch}>
+        <span aria-hidden="true">🔎</span>
         <input
           className="filter-search"
           type="search"
@@ -95,14 +119,26 @@ export default function CatalogPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }}>
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value)
+            setPage(0)
+          }}
+        >
           {STATUS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
-        <select value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPage(0) }}>
+        <select
+          value={categoryId}
+          onChange={(e) => {
+            setCategoryId(e.target.value)
+            setPage(0)
+          }}
+        >
           <option value="">All categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
@@ -116,12 +152,14 @@ export default function CatalogPage() {
       </form>
 
       {loading ? (
-        <div className="app-loading compact">
-          <div className="spinner" />
-          <span>Loading products…</span>
+        <div className="product-grid">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="skeleton-card" />
+          ))}
         </div>
       ) : products.length === 0 ? (
         <div className="empty-state card">
+          <span className="empty-icon">🛍️</span>
           <p>No products found.</p>
           <Link to="/products/new" className="btn btn-primary">
             Add the first product
@@ -129,29 +167,63 @@ export default function CatalogPage() {
         </div>
       ) : (
         <>
-          <p className="muted result-count">{pageMeta.totalElements} product(s)</p>
+          <p className="muted result-count">
+            {pageMeta.totalElements} product{pageMeta.totalElements === 1 ? '' : 's'}
+          </p>
           <div className="product-grid">
-            {products.map((p) => (
-              <Link key={p.id} to={`/products/${p.id}`} className="product-card card">
-                <div className="product-card-image">
-                  {p.imageUrl ? (
-                    <img src={p.imageUrl} alt={p.name} />
-                  ) : (
-                    <div className="product-placeholder">📦</div>
-                  )}
-                  <span className={`badge status-${(p.status || '').toLowerCase()}`}>{p.status}</span>
-                </div>
-                <div className="product-card-body">
-                  <h3>{p.name}</h3>
-                  <p className="sku">{p.sku}</p>
-                  <div className="product-card-meta">
-                    <strong>{formatPrice(p.basePrice, p.currency)}</strong>
-                    <span className="muted">Stock: {p.stockQuantity ?? 0}</span>
+            {products.map((p) => {
+              const stock = stockInfo(p.stockQuantity ?? 0)
+              const discount =
+                p.compareAtPrice != null && p.compareAtPrice > p.basePrice
+                  ? Math.round(((p.compareAtPrice - p.basePrice) / p.compareAtPrice) * 100)
+                  : 0
+              return (
+                <Link key={p.id} to={`/products/${p.id}`} className="product-card card">
+                  <div className="product-card-image">
+                    {p.imageUrl ? (
+                      <img src={p.imageUrl} alt={p.name} loading="lazy" />
+                    ) : (
+                      <div className="product-placeholder">📦</div>
+                    )}
+                    <span className={`badge status-${(p.status || '').toLowerCase()}`}>
+                      {p.status}
+                    </span>
+                    {discount > 0 && <span className="discount-badge">−{discount}%</span>}
+                    <button
+                      type="button"
+                      className="wishlist-btn"
+                      onClick={(e) => toggleWishlist(p.id, e)}
+                      aria-label="Toggle wishlist"
+                      title={wishlist.has(p.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+                    >
+                      {wishlist.has(p.id) ? '❤️' : '🤍'}
+                    </button>
                   </div>
-                  {p.brand && <p className="muted brand-line">{p.brand}</p>}
-                </div>
-              </Link>
-            ))}
+                  <div className="product-card-body">
+                    {p.averageRating != null && (
+                      <span className="rating">
+                        <Stars value={p.averageRating} />
+                        {p.ratingCount != null && <span>({p.ratingCount})</span>}
+                      </span>
+                    )}
+                    <h3>{p.name}</h3>
+                    <p className="sku">{p.sku}</p>
+                    <div className="product-card-meta">
+                      <strong>{formatPrice(p.basePrice, p.currency)}</strong>
+                      {discount > 0 && (
+                        <span className="compare-price">
+                          {formatPrice(p.compareAtPrice, p.currency)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="card-foot">
+                      <span className={`stock-pill ${stock.className}`}>{stock.label}</span>
+                      {p.brand && <span className="muted">{p.brand}</span>}
+                    </div>
+                  </div>
+                </Link>
+              )
+            })}
           </div>
 
           {pageMeta.totalPages > 1 && (
@@ -161,7 +233,7 @@ export default function CatalogPage() {
                 disabled={page <= 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
-                Previous
+                ← Previous
               </button>
               <span className="muted">
                 Page {pageMeta.page + 1} of {pageMeta.totalPages}
@@ -171,7 +243,7 @@ export default function CatalogPage() {
                 disabled={page >= pageMeta.totalPages - 1}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Next
+                Next →
               </button>
             </div>
           )}

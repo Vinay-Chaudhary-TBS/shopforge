@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { productService } from '../services/productService'
 import Alert from '../components/Alert'
@@ -10,6 +10,16 @@ function formatPrice(amount, currency = 'USD') {
   } catch {
     return `${currency} ${Number(amount).toFixed(2)}`
   }
+}
+
+function Stars({ value }) {
+  const full = Math.round(value)
+  return (
+    <span className="stars">
+      {'★'.repeat(full)}
+      {'☆'.repeat(5 - full)}
+    </span>
+  )
 }
 
 export default function ProductDetailPage() {
@@ -43,7 +53,14 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  const averageRating = useMemo(() => {
+    if (!reviews.length) return null
+    const sum = reviews.reduce((acc, r) => acc + (r.rating || 0), 0)
+    return sum / reviews.length
+  }, [reviews])
 
   const handleAdjustStock = async (e) => {
     e.preventDefault()
@@ -90,11 +107,19 @@ export default function ProductDetailPage() {
       <div className="page">
         <Alert type="error" message={error || 'Not found'} />
         <Link to="/catalog" className="btn btn-secondary">
-          Back to catalog
+          ← Back to catalog
         </Link>
       </div>
     )
   }
+
+  const qty = product.stockQuantity ?? 0
+  const stockClass = qty <= 0 ? 'stock-out' : qty < 10 ? 'stock-low' : 'stock-in'
+  const stockLabel = qty <= 0 ? 'Out of stock' : qty < 10 ? `Only ${qty} left` : 'In stock'
+  const discount =
+    product.compareAtPrice != null && product.compareAtPrice > product.basePrice
+      ? Math.round(((product.compareAtPrice - product.basePrice) / product.compareAtPrice) * 100)
+      : 0
 
   return (
     <div className="page">
@@ -119,19 +144,30 @@ export default function ProductDetailPage() {
         <div className="detail-info">
           <div className="page-header tight">
             <div>
-              <span className={`badge status-${(product.status || '').toLowerCase()}`}>{product.status}</span>
+              <span className={`badge status-${(product.status || '').toLowerCase()}`}>
+                {product.status}
+              </span>
               <h1>{product.name}</h1>
               <p className="muted">
                 SKU <code>{product.sku}</code>
                 {product.brand ? ` · ${product.brand}` : ''}
               </p>
+              {averageRating != null && (
+                <p className="rating" style={{ margin: '0.5rem 0 0' }}>
+                  <Stars value={averageRating} />
+                  <span>
+                    {averageRating.toFixed(1)} · {reviews.length} review
+                    {reviews.length === 1 ? '' : 's'}
+                  </span>
+                </p>
+              )}
             </div>
             <div className="actions">
               <Link to={`/products/${id}/edit`} className="btn btn-secondary">
-                Edit
+                ✏️ Edit
               </Link>
               <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={busy}>
-                Delete
+                🗑 Delete
               </button>
             </div>
           </div>
@@ -139,13 +175,16 @@ export default function ProductDetailPage() {
           <div className="price-row">
             <span className="price">{formatPrice(product.basePrice, product.currency)}</span>
             {product.compareAtPrice != null && (
-              <span className="compare-price">{formatPrice(product.compareAtPrice, product.currency)}</span>
+              <span className="compare-price">
+                {formatPrice(product.compareAtPrice, product.currency)}
+              </span>
             )}
+            {discount > 0 && <span className="save-badge">Save {discount}%</span>}
           </div>
 
           <p className="stock-line">
-            Stock: <strong>{product.stockQuantity ?? 0}</strong>
-            {product.trackInventory ? '' : ' (not tracked)'}
+            <span className={`stock-pill ${stockClass}`}>{stockLabel}</span>
+            {product.trackInventory ? '' : ' · inventory not tracked'}
           </p>
 
           {product.shortDescription && <p>{product.shortDescription}</p>}
@@ -200,7 +239,7 @@ export default function ProductDetailPage() {
           )}
 
           <section className="section card stock-panel">
-            <h2>Adjust stock</h2>
+            <h2>📊 Adjust stock</h2>
             <form className="form inline-form" onSubmit={handleAdjustStock}>
               <label className="field">
                 <span>Delta (+/−)</span>
@@ -235,7 +274,7 @@ export default function ProductDetailPage() {
                 {reviews.map((r) => (
                   <li key={r.id} className="card review-item">
                     <div className="review-head">
-                      <strong>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</strong>
+                      <Stars value={r.rating || 0} />
                       <span className="badge">{r.status}</span>
                     </div>
                     {r.title && <h4>{r.title}</h4>}
